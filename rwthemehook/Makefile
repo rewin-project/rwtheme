@@ -1,7 +1,7 @@
 CC ?= gcc
 CFLAGS ?= -fPIC -MMD -MP -Wall -Wextra -Iinclude -DDLL
 LDFLAGS ?= -shared
-LDLIBS ?= -lgdi32
+LDLIBS ?= -lgdi32 -ldwmapi
 
 SRC = $(wildcard src/*.c)
 OBJ = $(SRC:src/%.c=build/%.o)
@@ -12,8 +12,7 @@ TARGET ?= rwthemehook.dll
 ifeq ($(DEBUG),)
 	CFLAGS += -O2
 else
-	CFLAGS += -O0 -g# -fsanitize=address
-	# LDFLAGS += -fsanitize=address
+	CFLAGS += -O0 -g
 endif
 
 .PHONY: all clean
