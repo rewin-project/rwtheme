@@ -9,12 +9,16 @@ endif
 RESOURCES_SRC = $(wildcard resources/*)
 RESOURCES = $(RESOURCES_SRC:resources/%=bin/resources/%)
 
-.PHONY: all clean
+.PHONY: all clean clean-all
 
 all: $(RESOURCES) bin/rwthemehook.dll bin/rwtheme.exe 
 
 clean:
-	rm -rf bin
+	rm bin/rwtheme.exe || exit 0
+	rm bin/rwthemehook.dll || exit 0
+
+clean-all:
+	rm -rf bin || exit 0
 	$(MAKE) -C rwthemehook clean
 	$(MAKE) -C rwtheme clean
 
@@ -27,15 +31,11 @@ bin/resources: bin
 bin/resources/%: resources/% | bin/resources
 	cp "$^" "$@"
 
-rwtheme/bin/rwtheme.exe:
+bin/rwtheme.exe: bin
 	$(MAKE) -C rwtheme CC="$(CC)"
+	cp "rwtheme/$@" "$@" 
 
-rwthemehook/bin/rwthemehook.dll:
+bin/rwthemehook.dll: bin
 	$(MAKE) -C rwthemehook CC="$(CC)"
-
-bin/rwtheme.exe: rwtheme/bin/rwtheme.exe | bin
-	cp "$^" "$@"
-
-bin/rwthemehook.dll: rwthemehook/bin/rwthemehook.dll | bin
-	cp "$^" "$@"
+	cp "rwthemehook/$@" "$@" 
 

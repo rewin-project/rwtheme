@@ -18,17 +18,21 @@ int wmain(int argc, WCHAR *argv[]){
     PathCchAppend(dllname, MAX_PATH, DLL_NAME);
     PathCchAppend(configname, MAX_PATH, CONFIG_NAME);
 
+    wprintf(L"loading config...\n");
     wchar_t *errmsg = load_config(configname);
     if(errmsg){
         wprintf(L"%S\n", errmsg);
         return 1;
     }
+    wprintf(L"loaded config\n");
 
+    wprintf(L"injecting dll\n");
     errmsg = inject_dll(dllname);
     if(errmsg){
         wprintf(L"%S\n", errmsg);
         return 1;
     }
+    wprintf(L"injected dll\n");
 
     Sleep(INFINITE);
 

@@ -1,9 +1,13 @@
 #include "config.h"
+#include <stdlib.h>
+/* #include <wingdi.h> */
 #define DLL 1
 
 #include <windows.h>
 #include <windowsx.h>
 #include <rwthemehook.h>
+
+int config_processed = 0;
 
 typedef enum _coord_type {
     COORD_TYPE_LEFT,
@@ -37,9 +41,18 @@ static int32_t WINAPI absolute_coord(coord_type type, int32_t value, RECT *rc){
 LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam){
     WNDPROC wndproc = (WNDPROC)GetPropW(hWnd, WNDPROC_PROPERTY_NAME);
 
+    if(!config_processed){
+        rwtheme_process_config();
+        config_processed = 1;
+    }
+
     switch(msg){
         case WM_NCCALCSIZE:
             {
+                if(!borders_entry){
+                    MessageBoxW(hWnd, L"No borders_entry", NULL, MB_ICONERROR);
+                    return 0;
+                }
 
                 if(wParam){
                     LPNCCALCSIZE_PARAMS params = (LPNCCALCSIZE_PARAMS)lParam;
@@ -67,7 +80,10 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
 
         case WM_NCHITTEST:
             {
-                MessageBoxW(hWnd, L"Hooked!", NULL, 0);
+                if(!borders_entry){
+                    MessageBoxW(hWnd, L"No borders_entry", NULL, MB_ICONERROR);
+                    return 0;
+                }
 
                 RECT rcWindow;
                 GetWindowRect(hWnd, &rcWindow);
@@ -139,6 +155,11 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                 int32_t width = rcWindow.right - rcWindow.left;
                 int32_t height = rcWindow.bottom - rcWindow.top;
 
+                if(!config){
+                    MessageBoxW(hWnd, L"config is null", NULL, 0);
+                    break;
+                }
+
                 for(uint32_t i = 0; i < config->entry_count; i++){
                     switch((int)config->entries[i].type){
                         case THEME_ENTRY_TYPE_COMPONENT_RECT:
@@ -149,8 +170,8 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                                 Rectangle(
                                     hdc,
                                     relative_coord(COORD_TYPE_LEFT, config->entries[i].int_data[0], width, height),
-                                    relative_coord(COORD_TYPE_RIGHT, config->entries[i].int_data[1], width, height),
                                     relative_coord(COORD_TYPE_TOP, config->entries[i].int_data[2], width, height),
+                                    relative_coord(COORD_TYPE_RIGHT, config->entries[i].int_data[1], width, height),
                                     relative_coord(COORD_TYPE_BOTTOM, config->entries[i].int_data[3], width, height)
                                 );
 
@@ -158,6 +179,28 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                                 DeleteObject(brush);
 
                                 break;
+                            }
+
+                        case THEME_ENTRY_TYPE_COMPONENT_IMAGE:
+                            {
+                                HBITMAP hbitmap = (HBITMAP)config->entries[i].entry_data[0]->handle_data;
+                                BITMAP bitmap;
+                                if(!GetObjectW(hbitmap, sizeof(BITMAP), &bitmap)){
+                                    MessageBoxW(NULL, L"GetObjectW for bitmap failed", NULL, 0);
+                                    return 1;
+                                }
+
+                                HDC hdcmem = CreateCompatibleDC(hdc);
+                                SelectObject(hdcmem, hbitmap);
+
+                                int32_t mx = relative_coord(COORD_TYPE_LEFT, config->entries[i].int_data[0], width, height);
+                                int32_t my = relative_coord(COORD_TYPE_TOP, config->entries[i].int_data[2], width, height);
+                                int32_t mw = relative_coord(COORD_TYPE_RIGHT, config->entries[i].int_data[1], width, height) - mx;
+                                int32_t mh = relative_coord(COORD_TYPE_BOTTOM, config->entries[i].int_data[3], width, height) - my;
+
+                                BitBlt(hdc, mx, my, mw, mh, hdcmem, 0, 0, SRCCOPY);
+
+                                DeleteDC(hdcmem);
                             }
                     }
                 }

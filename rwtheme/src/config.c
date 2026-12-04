@@ -22,8 +22,8 @@ wchar_t *load_config(wchar_t *configname){
 
     memcpy(memconfig, result.config, sizeof(theme_config) + sizeof(theme_entry) * result.config->entry_count);
 
-    UnmapViewOfFile(memconfig);
-    CloseHandle(mapping);
+    /* UnmapViewOfFile(memconfig); */
+    /* CloseHandle(mapping); */
 
     return NULL;
 }

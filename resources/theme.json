@@ -6,15 +6,22 @@
         "top": 32,
         "bottom": 4
     },
-    "resources": {},
+    "resources": {
+        "images": [
+            {
+                "name": "img",
+                "file": "C:\\test.bmp"
+            }
+        ]
+    },
     "components": [
         {
-            "type": "rect",
+            "type": "image",
             "left": 0,
-            "right": 0,
+            "right": 32,
             "top": 0,
             "bottom": 32,
-            "color": 255
+            "image": "img"
         }
     ]
 }
