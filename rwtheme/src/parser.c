@@ -92,10 +92,30 @@ theme_parse_result parse_theme_config(wchar_t *filename){
             cJSON *name = cJSON_GetObjectItemCaseSensitive(font, "name");
             cJSON *fontname = cJSON_GetObjectItemCaseSensitive(font, "fontName");
             cJSON *fontsize = cJSON_GetObjectItemCaseSensitive(font, "fontSize");
+            cJSON *fontweight = cJSON_GetObjectItemCaseSensitive(font, "fontWeight");
+            cJSON *italic = cJSON_GetObjectItemCaseSensitive(font, "italic");
+            cJSON *underline = cJSON_GetObjectItemCaseSensitive(font, "underline");
+            cJSON *strikeout = cJSON_GetObjectItemCaseSensitive(font, "strikeout");
 
             if(!cJSON_IsString(name) || !cJSON_IsString(fontname) || !cJSON_IsNumber(fontsize)){
                 json_error_custom(&result, "Invalid font data in resource definition");
                 goto end;
+            }
+
+            if(cJSON_IsNumber(fontweight)){
+                entries[entry_count].int_data[1] = fontweight->valueint;
+            }
+
+            if(cJSON_IsBool(italic)){
+                entries[entry_count].int_data[2] = italic->valueint;
+            }
+
+            if(cJSON_IsBool(underline)){
+                entries[entry_count].int_data[3] = underline->valueint;
+            }
+
+            if(cJSON_IsBool(strikeout)){
+                entries[entry_count].int_data[4] = strikeout->valueint;
             }
 
             entries[entry_count].type = THEME_ENTRY_TYPE_RESOURCE_FONT;

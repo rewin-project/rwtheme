@@ -7,36 +7,38 @@
 #include <windowsx.h>
 #include <rwthemehook.h>
 
+#define color(x) RGB(GetBValue((x)), GetGValue((x)), GetRValue((x)))
+
 int config_processed = 0;
 
-typedef enum _coord_type {
-    COORD_TYPE_LEFT,
-    COORD_TYPE_RIGHT,
-    COORD_TYPE_TOP,
-    COORD_TYPE_BOTTOM
-} coord_type;
+typedef enum _coord {
+    COORD_LEFT,
+    COORD_RIGHT,
+    COORD_TOP,
+    COORD_BOTTOM
+} coord;
 
-static int32_t WINAPI relative_coord(coord_type type, int32_t value, int32_t width, int32_t height){
+static int32_t WINAPI relative_coord(coord type, int32_t value, int32_t width, int32_t height){
     switch(type){
-        case COORD_TYPE_LEFT: return value;
-        case COORD_TYPE_RIGHT: return value > 0 ? value : width - value;
-        case COORD_TYPE_TOP: return value;
-        case COORD_TYPE_BOTTOM: return value > 0 ? value : height - value;
+        case COORD_LEFT: return value >= 0 ? value : width + value;
+        case COORD_RIGHT: return value > 0 ? value : width + value;
+        case COORD_TOP: return value >= 0 ? value : height + value;
+        case COORD_BOTTOM: return value > 0 ? value : height + value;
     }
 
     return value;
 }
 
-static int32_t WINAPI absolute_coord(coord_type type, int32_t value, RECT *rc){
-    switch(type){
-        case COORD_TYPE_LEFT: return rc->left + value;
-        case COORD_TYPE_RIGHT: return value > 0 ? rc->left + value : rc->right - value;
-        case COORD_TYPE_TOP: return rc->top + value;
-        case COORD_TYPE_BOTTOM: return value > 0 ? rc->top + value : rc->bottom - value;
-    }
+/* static int32_t WINAPI absolute_coord(coord type, int32_t value, RECT *rc){ */
+/*     switch(type){ */
+/*         case COORD_LEFT: return rc->left + value; */
+/*         case COORD_RIGHT: return value > 0 ? rc->left + value : rc->right - value; */
+/*         case COORD_TOP: return rc->top + value; */
+/*         case COORD_BOTTOM: return value > 0 ? rc->top + value : rc->bottom - value; */
+/*     } */
 
-    return value;
-}
+/*     return value; */
+/* } */
 
 LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam){
     WNDPROC wndproc = (WNDPROC)GetPropW(hWnd, WNDPROC_PROPERTY_NAME);
@@ -54,28 +56,56 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                     return 0;
                 }
 
+                int32_t menuheight = 0;
+
+                MENUBARINFO mbi = {0};
+                mbi.cbSize = sizeof(MENUBARINFO);
+
+                if(GetMenuBarInfo(hWnd, OBJID_MENU, 0, &mbi)){
+                    menuheight = mbi.rcBar.bottom - mbi.rcBar.top;
+                }
+
                 if(wParam){
                     LPNCCALCSIZE_PARAMS params = (LPNCCALCSIZE_PARAMS)lParam;
-                    params->rgrc[0].left += borders_entry->int_data[0];
-                    params->rgrc[0].right += borders_entry->int_data[1];
-                    params->rgrc[0].top += borders_entry->int_data[2];
-                    params->rgrc[0].bottom += borders_entry->int_data[3];
+                    params->rgrc[0].left += borders_entry->int_data[COORD_LEFT];
+                    params->rgrc[0].right -= borders_entry->int_data[COORD_RIGHT];
+                    params->rgrc[0].top += borders_entry->int_data[COORD_TOP] + menuheight;
+                    params->rgrc[0].bottom -= borders_entry->int_data[COORD_BOTTOM];
                 }else{
                     PRECT rc = (PRECT)lParam;
-                    rc->left = borders_entry->int_data[0];
-                    rc->right = borders_entry->int_data[1];
-                    rc->top = borders_entry->int_data[2];
-                    rc->bottom = borders_entry->int_data[3];
+                    rc->left += borders_entry->int_data[COORD_LEFT];
+                    rc->right -= borders_entry->int_data[COORD_RIGHT];
+                    rc->top += borders_entry->int_data[COORD_TOP] + menuheight;
+                    rc->bottom -= borders_entry->int_data[COORD_BOTTOM];
                 }
 
                 return 0;
             }
 
+        /* case WM_WINDOWPOSCHANGING: */
+        /* case WM_WINDOWPOSCHANGED: */
+        case WM_SETTEXT:
+        case WM_SETICON:
         case WM_ACTIVATE:
         case WM_NCACTIVATE:
+        /* case WM_KEYDOWN: */
+        /* case WM_KEYUP: */
+        /* case WM_SYSKEYDOWN: */
+        /* case WM_SYSKEYUP: */
+        /* case WM_LBUTTONDOWN: */
+        /* case WM_LBUTTONUP: */
+        /* case WM_LBUTTONDBLCLK: */
+        /* case WM_RBUTTONDOWN: */
+        /* case WM_RBUTTONUP: */
+        /* case WM_RBUTTONDBLCLK: */
+        /* case WM_MBUTTONDOWN: */
+        /* case WM_MBUTTONUP: */
+        /* case WM_MBUTTONDBLCLK: */
             {
-                RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_UPDATENOW);
-                return TRUE;
+                LRESULT result = wndproc ? CallWindowProcW(wndproc, hWnd, msg, wParam, lParam) : 0;
+
+                RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ERASENOW | RDW_UPDATENOW); 
+                return result;
             }
 
         case WM_NCHITTEST:
@@ -96,55 +126,80 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                 }
 
                 if(
-                    x > rcWindow.left + borders_entry->int_data[0] &&
-                    x < rcWindow.left + rcWindow.right - borders_entry->int_data[1] &&
-                    y > rcWindow.top + borders_entry->int_data[2] &&
-                    y < rcWindow.top + rcWindow.bottom - borders_entry->int_data[3]
+                    x > rcWindow.left + borders_entry->int_data[COORD_LEFT] &&
+                    x < rcWindow.right - borders_entry->int_data[COORD_RIGHT] &&
+                    y > rcWindow.top + borders_entry->int_data[COORD_TOP] &&
+                    y < rcWindow.bottom - borders_entry->int_data[COORD_BOTTOM]
                 ){
                     return HTCLIENT;
                 }
+                
+                if(y <= rcWindow.top + 4){
+                    if(x <= rcWindow.left + 4) return HTTOPLEFT;
+                    if(x >= rcWindow.right - 4) return HTTOPRIGHT;
+                    return HTTOP;
+                }
 
+                if(y >= rcWindow.bottom - 4){
+                    if(x <= rcWindow.left + 4) return HTBOTTOMLEFT;
+                    if(x >= rcWindow.right - 4) return HTBOTTOMRIGHT;
+                    return HTBOTTOM;
+                }
+
+
+                if(x <= rcWindow.left + 4){
+                    return HTLEFT;
+                }
+
+                if(x >= rcWindow.right - 4){
+                    return HTRIGHT;
+                }
+
+                
                 return HTCAPTION;
             }
 
         case WM_NCLBUTTONDOWN:
             {
-                POINT pt;
-                GetCursorPos(&pt);
+                /* POINT pt; */
+                /* GetCursorPos(&pt); */
 
-                RECT rcWindow;
-                GetWindowRect(hWnd, &rcWindow);
+                /* RECT rcWindow; */
+                /* GetWindowRect(hWnd, &rcWindow); */
 
-                if(pt.x > rcWindow.right - 30){
-                    SendMessage(hWnd, WM_CLOSE, 0, 0);
-                    return 0;
-                }
+                /* if(pt.x > rcWindow.right - 30){ */
+                /*     SendMessage(hWnd, WM_CLOSE, 0, 0); */
+                /*     return 0; */
+                /* } */
 
-                if(pt.x > rcWindow.right - 60){
-                    if(IsZoomed(hWnd)){
-                        ShowWindow(hWnd, SW_RESTORE);
-                    }else{
-                        ShowWindow(hWnd, SW_MAXIMIZE);
-                    }
+                /* if(pt.x > rcWindow.right - 60){ */
+                /*     if(IsZoomed(hWnd)){ */
+                /*         ShowWindow(hWnd, SW_RESTORE); */
+                /*     }else{ */
+                /*         ShowWindow(hWnd, SW_MAXIMIZE); */
+                /*     } */
 
-                    return 0;
-                }
+                /*     return 0; */
+                /* } */
 
-                if(pt.x > rcWindow.right - 90){
-                    if(IsIconic(hWnd)){
-                        ShowWindow(hWnd, SW_RESTORE);
-                    }else{
-                        ShowWindow(hWnd, SW_MINIMIZE);
-                    }
+                /* if(pt.x > rcWindow.right - 90){ */
+                /*     if(IsIconic(hWnd)){ */
+                /*         ShowWindow(hWnd, SW_RESTORE); */
+                /*     }else{ */
+                /*         ShowWindow(hWnd, SW_MINIMIZE); */
+                /*     } */
 
-                    return 0;
-                }
+                /*     return 0; */
+                /* } */
             
                 break;
             }
 
         case WM_NCPAINT:
             {
+                DefWindowProcW(hWnd, WM_NCPAINT, wParam, lParam);
+                /* CallWindowProcW(wndproc, hWnd, msg, wParam, lParam); */
+
                 HDC hdc;
                 hdc = GetWindowDC(hWnd);
                 /* hdc = GetDCEx(hWnd, (HRGN)wParam, DCX_WINDOW | DCX_INTERSECTRGN); */
@@ -164,18 +219,17 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                     switch((int)config->entries[i].type){
                         case THEME_ENTRY_TYPE_COMPONENT_RECT:
                             {
-                                HBRUSH brush = CreateSolidBrush(RGB(GetBValue(config->entries[i].int_data[4]), GetGValue(config->entries[i].int_data[4]), GetRValue(config->entries[i].int_data[4])));
-                                HGDIOBJ oldbrush = SelectObject(hdc, brush);
+                                HBRUSH brush = CreateSolidBrush(color(config->entries[i].int_data[4]));
 
-                                Rectangle(
-                                    hdc,
-                                    relative_coord(COORD_TYPE_LEFT, config->entries[i].int_data[0], width, height),
-                                    relative_coord(COORD_TYPE_TOP, config->entries[i].int_data[2], width, height),
-                                    relative_coord(COORD_TYPE_RIGHT, config->entries[i].int_data[1], width, height),
-                                    relative_coord(COORD_TYPE_BOTTOM, config->entries[i].int_data[3], width, height)
-                                );
+                                RECT rc;
+                                rc.left = relative_coord(COORD_LEFT, config->entries[i].int_data[COORD_LEFT], width, height);
+                                rc.right = relative_coord(COORD_RIGHT, config->entries[i].int_data[COORD_RIGHT], width, height);
+                                rc.top = relative_coord(COORD_TOP, config->entries[i].int_data[COORD_TOP], width, height);
+                                rc.bottom = relative_coord(COORD_BOTTOM, config->entries[i].int_data[COORD_BOTTOM], width, height);
+                                DBGPRINT(L"L: %d, R: %d, T: %d, B: %d", rc.left, rc.right, rc.top, rc.bottom);
 
-                                SelectObject(hdc, oldbrush);
+                                FillRect(hdc, &rc, brush);
+
                                 DeleteObject(brush);
 
                                 break;
@@ -193,14 +247,43 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
                                 HDC hdcmem = CreateCompatibleDC(hdc);
                                 SelectObject(hdcmem, hbitmap);
 
-                                int32_t mx = relative_coord(COORD_TYPE_LEFT, config->entries[i].int_data[0], width, height);
-                                int32_t my = relative_coord(COORD_TYPE_TOP, config->entries[i].int_data[2], width, height);
-                                int32_t mw = relative_coord(COORD_TYPE_RIGHT, config->entries[i].int_data[1], width, height) - mx;
-                                int32_t mh = relative_coord(COORD_TYPE_BOTTOM, config->entries[i].int_data[3], width, height) - my;
+                                int32_t mx = relative_coord(COORD_LEFT, config->entries[i].int_data[COORD_LEFT], width, height);
+                                int32_t my = relative_coord(COORD_TOP, config->entries[i].int_data[COORD_TOP], width, height);
+                                int32_t mw = relative_coord(COORD_RIGHT, config->entries[i].int_data[COORD_RIGHT], width, height) - mx;
+                                int32_t mh = relative_coord(COORD_BOTTOM, config->entries[i].int_data[COORD_BOTTOM], width, height) - my;
 
                                 BitBlt(hdc, mx, my, mw, mh, hdcmem, 0, 0, SRCCOPY);
 
                                 DeleteDC(hdcmem);
+
+                                break;
+                            }
+
+                        case THEME_ENTRY_TYPE_COMPONENT_CAPTION:
+                            {
+                                SetBkMode(hdc, TRANSPARENT);
+                                HGDIOBJ oldfont = SelectObject(hdc, (HFONT)config->entries[i].entry_data[0]->handle_data);
+
+                                RECT rc;
+                                rc.left = relative_coord(COORD_LEFT, config->entries[i].int_data[COORD_LEFT] + config->entries[i].int_data[4 + COORD_LEFT], width, height);
+                                rc.right = relative_coord(COORD_RIGHT, config->entries[i].int_data[COORD_RIGHT] - config->entries[i].int_data[4 + COORD_RIGHT], width, height);
+                                rc.top = relative_coord(COORD_TOP, config->entries[i].int_data[COORD_TOP] + config->entries[i].int_data[4 + COORD_TOP], width, height);
+                                rc.bottom = relative_coord(COORD_BOTTOM, config->entries[i].int_data[COORD_BOTTOM] - config->entries[i].int_data[4 + COORD_BOTTOM], width, height);
+
+                                if(config->entries[i].int_data[9] != -1){
+                                    SetTextColor(hdc, color(config->entries[i].int_data[9]));
+                                }
+
+                                int len = GetWindowTextLengthW(hWnd);
+                                wchar_t *text = calloc(len + 1, sizeof(wchar_t));
+                                InternalGetWindowText(hWnd, text, len + 1);
+
+                                DrawTextW(hdc, text, -1, &rc, DT_LEFT);
+                            
+                                free(text);
+                                SelectObject(hdc, oldfont);
+
+                                break;
                             }
                     }
                 }
@@ -233,5 +316,21 @@ LRESULT CALLBACK rwtheme_wndproc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lPar
             }
     }
 
-    return CallWindowProcW(wndproc, hWnd, msg, wParam, lParam);
+    LRESULT result = wndproc ? CallWindowProcW(wndproc, hWnd, msg, wParam, lParam) : 0;
+
+    /* if (msg != WM_NCPAINT && msg != WM_NCCALCSIZE) */
+    /* { */
+    /*     /1* MessageBoxW(hWnd, L"anyone here?", NULL, 0); *1/ */
+
+    /*     /1* RECT rc; *1/ */
+    /*     /1* GetWindowRect(hWnd, &rc); *1/ */
+    /*     /1* InvalidateRect(hWnd, &rc, TRUE); *1/ */
+    /*     /1* UpdateWindow(hWnd); *1/ */
+    /*     RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ERASENOW | RDW_UPDATENOW); */ 
+    /*     /1* SetWindowPos(hWnd, NULL, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_DRAWFRAME | SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE); *1/ */
+    /* } */
+
+    return result;
+
+    return 0;
 }

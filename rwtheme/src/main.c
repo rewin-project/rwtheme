@@ -26,8 +26,8 @@ int wmain(int argc, WCHAR *argv[]){
     }
     wprintf(L"loaded config\n");
 
-    wprintf(L"injecting dll\n");
-    errmsg = inject_dll(dllname);
+    wprintf(L"setting hook\n");
+    errmsg = set_hook(dllname);
     if(errmsg){
         wprintf(L"%S\n", errmsg);
         return 1;

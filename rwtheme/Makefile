@@ -12,7 +12,7 @@ TARGET ?= rwtheme.exe
 ifeq ($(DEBUG),)
 	CFLAGS += -O2
 else
-	CFLAGS += -O0 -g
+	CFLAGS += -O0 -g -DDEBUG
 endif
 
 .PHONY: all clean

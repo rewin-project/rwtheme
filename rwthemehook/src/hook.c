@@ -1,5 +1,6 @@
 #define DLL 1
 
+#include <stdio.h>
 #include <dwmapi.h>
 #include <windows.h>
 #include <rwthemehook.h>
@@ -18,6 +19,8 @@ LRESULT CALLBACK rwtheme_hookproc(int nCode, WPARAM wParam, LPARAM lParam){
             return 0;
         }
 
+        DBGPRINT(L"Hooked %x", hWnd);
+
         LONG_PTR wndproc = GetWindowLongPtrW(hWnd, GWLP_WNDPROC);
         SetPropW(hWnd, WNDPROC_PROPERTY_NAME, (HANDLE)wndproc);
 
@@ -30,9 +33,11 @@ LRESULT CALLBACK rwtheme_hookproc(int nCode, WPARAM wParam, LPARAM lParam){
             enum DWMNCRENDERINGPOLICY policy = DWMNCRP_DISABLED;
             DwmSetWindowAttribute(hWnd, DWMWA_NCRENDERING_POLICY, (LPVOID)&policy, sizeof(enum DWMNCRENDERINGPOLICY));
 
-            BOOL allow = TRUE;
-            DwmSetWindowAttribute(hWnd, DWMWA_ALLOW_NCPAINT, (LPVOID)&allow, sizeof(BOOL));
+            /* BOOL allow = TRUE; */
+            /* DwmSetWindowAttribute(hWnd, DWMWA_ALLOW_NCPAINT, (LPVOID)&allow, sizeof(BOOL)); */
         }
+
+        SetWindowTheme(hWnd, L"", L"");
 
         RedrawWindow(hWnd, NULL, NULL, RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN | RDW_UPDATENOW);
     }

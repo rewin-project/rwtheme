@@ -4,7 +4,7 @@
 
 #include "rwtheme.h"
 
-wchar_t *inject_dll(wchar_t *dllname){
+wchar_t *set_hook(wchar_t *dllname){
     HMODULE dll = LoadLibraryW(dllname);
 
     if(dll == NULL){

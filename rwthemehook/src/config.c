@@ -96,7 +96,7 @@ void rwtheme_process_config(){
 
             case THEME_ENTRY_TYPE_RESOURCE_FONT:
                 {
-                    config->entries[i].handle_data = CreateFontW(config->entries[i].int_data[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, config->entries[i].string_data);
+                    config->entries[i].handle_data = CreateFontW(config->entries[i].int_data[0], 0, 0, 0, config->entries[i].int_data[1], config->entries[i].int_data[2], config->entries[i].int_data[3], config->entries[i].int_data[4], 0, 0, 0, 0, 0, config->entries[i].string_data);
                     break;
                 }
 

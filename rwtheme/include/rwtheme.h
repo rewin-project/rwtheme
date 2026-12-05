@@ -4,7 +4,7 @@
 #include <wchar.h>
 
 wchar_t *load_config(wchar_t *configname);
-wchar_t *inject_dll(wchar_t *dllname);
+wchar_t *set_hook(wchar_t *dllname);
 
 #ifndef DLL_NAME
     #define DLL_NAME L"rwthemehook.dll"
