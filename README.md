@@ -11,7 +11,7 @@ Requirements: MinGW-w64 (I recommend portable [w64devkit](https://github.com/ske
 ```
 git clone https://github.com/rewin-project/rwtheme
 cd rwtheme
-make -C rwthememgr
+make
 ```
 
 ### Linux (cross-compilation)
@@ -21,7 +21,7 @@ Requirements: MinGW-w64 and Git.
 ```
 git clone https://github.com/rewin-project/rwtheme
 cd rwtheme
-make -C rwthememgr CC=x86_64-w64-mingw32-gcc
+make CC=x86_64-w64-mingw32-gcc
 ```
 
 ## Usage
